@@ -3,20 +3,41 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Multi-tenant restaurant ordering platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tenants
+    description: Tenant/restaurant management
+  - name: branches
+    description: Branch management
+  - name: menu
+    description: Menu categories and items
+  - name: orders
+    description: Order management
+  - name: cart
+    description: Cart operations
+  - name: delivery-zones
+    description: Delivery zone management
+  - name: payouts
+    description: Branch payouts
+  - name: feature-flags
+    description: Feature flags and presets
+  - name: themes
+    description: White-label theming
+  - name: dashboard
+    description: Admin dashboard analytics
+  - name: app-generation
+    description: Prompt-to-app generation
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +45,1735 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── TENANTS ───────────────────────────────────────────────────────────────
+  /tenants:
+    get:
+      operationId: listTenants
+      tags: [tenants]
+      summary: List all tenants
+      responses:
+        "200":
+          description: List of tenants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tenant"
+    post:
+      operationId: createTenant
+      tags: [tenants]
+      summary: Create a new tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTenantBody"
+      responses:
+        "201":
+          description: Created tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+
+  /tenants/{tenantId}:
+    get:
+      operationId: getTenant
+      tags: [tenants]
+      summary: Get a tenant by ID
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tenant details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateTenant
+      tags: [tenants]
+      summary: Update a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTenantBody"
+      responses:
+        "200":
+          description: Updated tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+    delete:
+      operationId: deleteTenant
+      tags: [tenants]
+      summary: Delete a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tenants/{tenantId}/stats:
+    get:
+      operationId: getTenantStats
+      tags: [tenants]
+      summary: Get aggregate stats for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tenant stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantStats"
+
+  # ─── BRANCHES ──────────────────────────────────────────────────────────────
+  /tenants/{tenantId}/branches:
+    get:
+      operationId: listBranches
+      tags: [branches]
+      summary: List branches for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Branch"
+    post:
+      operationId: createBranch
+      tags: [branches]
+      summary: Create a branch
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBranchBody"
+      responses:
+        "201":
+          description: Created branch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+
+  /branches/{branchId}:
+    get:
+      operationId: getBranch
+      tags: [branches]
+      summary: Get a branch by ID
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Branch details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+    patch:
+      operationId: updateBranch
+      tags: [branches]
+      summary: Update a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBranchBody"
+      responses:
+        "200":
+          description: Updated branch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+    delete:
+      operationId: deleteBranch
+      tags: [branches]
+      summary: Delete a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── MENU CATEGORIES ───────────────────────────────────────────────────────
+  /tenants/{tenantId}/categories:
+    get:
+      operationId: listCategories
+      tags: [menu]
+      summary: List menu categories for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuCategory"
+    post:
+      operationId: createCategory
+      tags: [menu]
+      summary: Create a menu category
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryBody"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuCategory"
+
+  /categories/{categoryId}:
+    patch:
+      operationId: updateCategory
+      tags: [menu]
+      summary: Update a menu category
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryBody"
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuCategory"
+    delete:
+      operationId: deleteCategory
+      tags: [menu]
+      summary: Delete a menu category
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── MENU ITEMS ────────────────────────────────────────────────────────────
+  /categories/{categoryId}/items:
+    get:
+      operationId: listMenuItems
+      tags: [menu]
+      summary: List menu items for a category
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of menu items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+    post:
+      operationId: createMenuItem
+      tags: [menu]
+      summary: Create a menu item
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMenuItemBody"
+      responses:
+        "201":
+          description: Created menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+
+  /menu-items/{itemId}:
+    get:
+      operationId: getMenuItem
+      tags: [menu]
+      summary: Get a menu item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+    patch:
+      operationId: updateMenuItem
+      tags: [menu]
+      summary: Update a menu item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMenuItemBody"
+      responses:
+        "200":
+          description: Updated menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+    delete:
+      operationId: deleteMenuItem
+      tags: [menu]
+      summary: Delete a menu item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tenants/{tenantId}/menu:
+    get:
+      operationId: getFullMenu
+      tags: [menu]
+      summary: Get full menu (categories + items) for a tenant storefront
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Full menu grouped by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuCategoryWithItems"
+
+  /tenants/{tenantId}/featured-items:
+    get:
+      operationId: getFeaturedItems
+      tags: [menu]
+      summary: Get featured/popular items for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Featured menu items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+
+  # ─── ORDERS ────────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List all orders (admin)
+      parameters:
+        - name: tenantId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: branchId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderBody"
+      responses:
+        "201":
+          description: Created order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order by ID
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateOrder
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderBody"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /branches/{branchId}/orders:
+    get:
+      operationId: listBranchOrders
+      tags: [orders]
+      summary: List orders for a specific branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Branch orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /branches/{branchId}/order-summary:
+    get:
+      operationId: getBranchOrderSummary
+      tags: [orders]
+      summary: Get order summary stats for a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Branch order summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchOrderSummary"
+
+  # ─── DELIVERY ZONES ────────────────────────────────────────────────────────
+  /branches/{branchId}/delivery-zones:
+    get:
+      operationId: listDeliveryZones
+      tags: [delivery-zones]
+      summary: List delivery zones for a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of delivery zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeliveryZone"
+    post:
+      operationId: createDeliveryZone
+      tags: [delivery-zones]
+      summary: Create a delivery zone
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDeliveryZoneBody"
+      responses:
+        "201":
+          description: Created delivery zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryZone"
+
+  /delivery-zones/{zoneId}:
+    patch:
+      operationId: updateDeliveryZone
+      tags: [delivery-zones]
+      summary: Update a delivery zone
+      parameters:
+        - name: zoneId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeliveryZoneBody"
+      responses:
+        "200":
+          description: Updated delivery zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryZone"
+    delete:
+      operationId: deleteDeliveryZone
+      tags: [delivery-zones]
+      summary: Delete a delivery zone
+      parameters:
+        - name: zoneId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── PAYOUTS ───────────────────────────────────────────────────────────────
+  /branches/{branchId}/payouts:
+    get:
+      operationId: listPayouts
+      tags: [payouts]
+      summary: List payouts for a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of payouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payout"
+    post:
+      operationId: createPayout
+      tags: [payouts]
+      summary: Record a payout for a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePayoutBody"
+      responses:
+        "201":
+          description: Created payout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+
+  /branches/{branchId}/payout-summary:
+    get:
+      operationId: getBranchPayoutSummary
+      tags: [payouts]
+      summary: Get payout summary for a branch
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payout summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutSummary"
+
+  # ─── FEATURE FLAGS ─────────────────────────────────────────────────────────
+  /tenants/{tenantId}/feature-flags:
+    get:
+      operationId: getFeatureFlags
+      tags: [feature-flags]
+      summary: Get feature flags for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Feature flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+    put:
+      operationId: updateFeatureFlags
+      tags: [feature-flags]
+      summary: Update feature flags for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeatureFlags"
+      responses:
+        "200":
+          description: Updated feature flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+
+  /feature-flag-presets:
+    get:
+      operationId: listFeatureFlagPresets
+      tags: [feature-flags]
+      summary: List available feature flag presets
+      responses:
+        "200":
+          description: List of presets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeatureFlagPreset"
+
+  /tenants/{tenantId}/apply-preset/{presetId}:
+    post:
+      operationId: applyFeatureFlagPreset
+      tags: [feature-flags]
+      summary: Apply a preset to a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: presetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Applied preset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+
+  # ─── THEMES ────────────────────────────────────────────────────────────────
+  /tenants/{tenantId}/theme:
+    get:
+      operationId: getTenantTheme
+      tags: [themes]
+      summary: Get white-label theme for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tenant theme
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantTheme"
+    put:
+      operationId: updateTenantTheme
+      tags: [themes]
+      summary: Update white-label theme for a tenant
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantTheme"
+      responses:
+        "200":
+          description: Updated tenant theme
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantTheme"
+
+  # ─── DASHBOARD ─────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get platform-wide dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-orders:
+    get:
+      operationId: getRecentOrders
+      tags: [dashboard]
+      summary: Get recent orders across all tenants
+      responses:
+        "200":
+          description: Recent orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /dashboard/revenue-by-tenant:
+    get:
+      operationId: getRevenueByTenant
+      tags: [dashboard]
+      summary: Get revenue breakdown by tenant
+      responses:
+        "200":
+          description: Revenue by tenant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TenantRevenue"
+
+  /dashboard/revenue-by-branch:
+    get:
+      operationId: getRevenueByBranch
+      tags: [dashboard]
+      summary: Get revenue breakdown by branch
+      responses:
+        "200":
+          description: Revenue by branch
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchRevenue"
+
+  # ─── APP GENERATION ────────────────────────────────────────────────────────
+  /generate-app:
+    post:
+      operationId: generateApp
+      tags: [app-generation]
+      summary: Generate a restaurant app from a prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateAppBody"
+      responses:
+        "201":
+          description: Generated tenant configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedApp"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    # ─── TENANT ──────────────────────────────────────────────────────────────
+    Tenant:
+      type: object
+      required: [id, name, slug, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        slug:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        currency:
+          type: string
+        defaultLanguage:
+          type: string
+          enum: [en, ar]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateTenantBody:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        slug:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        currency:
+          type: string
+        defaultLanguage:
+          type: string
+          enum: [en, ar]
+
+    UpdateTenantBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        currency:
+          type: string
+        defaultLanguage:
+          type: string
+          enum: [en, ar]
+
+    TenantStats:
+      type: object
+      required: [tenantId, totalBranches, totalOrders, totalRevenue, activeMenuItems]
+      properties:
+        tenantId:
+          type: integer
+        totalBranches:
+          type: integer
+        totalOrders:
+          type: integer
+        totalRevenue:
+          type: number
+        activeMenuItems:
+          type: integer
+        pendingPayouts:
+          type: number
+
+    # ─── BRANCH ──────────────────────────────────────────────────────────────
+    Branch:
+      type: object
+      required: [id, tenantId, name, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        addressAr:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [open, closed, temporarily_closed]
+        openingHours:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateBranchBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        addressAr:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [open, closed, temporarily_closed]
+        openingHours:
+          type: ["string", "null"]
+
+    UpdateBranchBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        addressAr:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [open, closed, temporarily_closed]
+        openingHours:
+          type: ["string", "null"]
+
+    # ─── MENU ─────────────────────────────────────────────────────────────────
+    MenuCategory:
+      type: object
+      required: [id, tenantId, name, sortOrder, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateCategoryBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    UpdateCategoryBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    MenuItem:
+      type: object
+      required: [id, categoryId, tenantId, name, price, isAvailable, isFeatured, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: integer
+        tenantId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        price:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+        calories:
+          type: ["integer", "null"]
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+        sortOrder:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateMenuItemBody:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        price:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+        calories:
+          type: ["integer", "null"]
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+        sortOrder:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+
+    UpdateMenuItemBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        price:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+        calories:
+          type: ["integer", "null"]
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+        sortOrder:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+
+    MenuCategoryWithItems:
+      type: object
+      required: [id, tenantId, name, sortOrder, isActive, items]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        descriptionAr:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItem"
+
+    # ─── ORDERS ──────────────────────────────────────────────────────────────
+    OrderItem:
+      type: object
+      required: [menuItemId, menuItemName, quantity, unitPrice, subtotal]
+      properties:
+        menuItemId:
+          type: integer
+        menuItemName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        subtotal:
+          type: number
+        notes:
+          type: ["string", "null"]
+
+    Order:
+      type: object
+      required: [id, tenantId, branchId, status, paymentMethod, totalAmount, items, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        branchId:
+          type: integer
+        customerName:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        customerAddress:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled]
+        paymentMethod:
+          type: string
+          enum: [cash, card, apple_pay]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, refunded]
+        subtotal:
+          type: number
+        deliveryFee:
+          type: number
+        totalAmount:
+          type: number
+        deliveryZoneId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateOrderBody:
+      type: object
+      required: [tenantId, branchId, paymentMethod, items]
+      properties:
+        tenantId:
+          type: integer
+        branchId:
+          type: integer
+        customerName:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        customerAddress:
+          type: ["string", "null"]
+        paymentMethod:
+          type: string
+          enum: [cash, card, apple_pay]
+        deliveryZoneId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateOrderItemBody"
+
+    CreateOrderItemBody:
+      type: object
+      required: [menuItemId, quantity]
+      properties:
+        menuItemId:
+          type: integer
+        quantity:
+          type: integer
+        notes:
+          type: ["string", "null"]
+
+    UpdateOrderBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, refunded]
+
+    BranchOrderSummary:
+      type: object
+      required: [branchId, totalOrders, pendingOrders, completedOrders, cancelledOrders, totalRevenue, todayRevenue]
+      properties:
+        branchId:
+          type: integer
+        totalOrders:
+          type: integer
+        pendingOrders:
+          type: integer
+        completedOrders:
+          type: integer
+        cancelledOrders:
+          type: integer
+        totalRevenue:
+          type: number
+        todayRevenue:
+          type: number
+
+    # ─── DELIVERY ZONES ──────────────────────────────────────────────────────
+    DeliveryZone:
+      type: object
+      required: [id, branchId, name, deliveryFee, estimatedMinutes, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        branchId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        deliveryFee:
+          type: number
+        minimumOrder:
+          type: number
+        estimatedMinutes:
+          type: integer
+        isActive:
+          type: boolean
+        polygonCoords:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateDeliveryZoneBody:
+      type: object
+      required: [name, deliveryFee, estimatedMinutes]
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        deliveryFee:
+          type: number
+        minimumOrder:
+          type: number
+        estimatedMinutes:
+          type: integer
+        isActive:
+          type: boolean
+        polygonCoords:
+          type: ["string", "null"]
+
+    UpdateDeliveryZoneBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: ["string", "null"]
+        deliveryFee:
+          type: number
+        minimumOrder:
+          type: number
+        estimatedMinutes:
+          type: integer
+        isActive:
+          type: boolean
+        polygonCoords:
+          type: ["string", "null"]
+
+    # ─── PAYOUTS ─────────────────────────────────────────────────────────────
+    Payout:
+      type: object
+      required: [id, branchId, amount, status, periodStart, periodEnd, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        branchId:
+          type: integer
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreatePayoutBody:
+      type: object
+      required: [amount, periodStart, periodEnd]
+      properties:
+        amount:
+          type: number
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        notes:
+          type: ["string", "null"]
+
+    PayoutSummary:
+      type: object
+      required: [branchId, totalPaid, pendingAmount, lastPayoutDate]
+      properties:
+        branchId:
+          type: integer
+        totalPaid:
+          type: number
+        pendingAmount:
+          type: number
+        lastPayoutDate:
+          type: ["string", "null"]
+        payoutCount:
+          type: integer
+
+    # ─── FEATURE FLAGS ───────────────────────────────────────────────────────
+    FeatureFlags:
+      type: object
+      required: [tenantId]
+      properties:
+        tenantId:
+          type: integer
+        enableApplePay:
+          type: boolean
+        enableCardPayment:
+          type: boolean
+        enableCashPayment:
+          type: boolean
+        enableDelivery:
+          type: boolean
+        enablePickup:
+          type: boolean
+        enableDineIn:
+          type: boolean
+        enableScheduledOrders:
+          type: boolean
+        enableLoyaltyPoints:
+          type: boolean
+        enableArabic:
+          type: boolean
+        enableReviews:
+          type: boolean
+        enablePromos:
+          type: boolean
+
+    FeatureFlagPreset:
+      type: object
+      required: [id, name, description, flags]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        flags:
+          $ref: "#/components/schemas/FeatureFlagValues"
+
+    FeatureFlagValues:
+      type: object
+      properties:
+        enableApplePay:
+          type: boolean
+        enableCardPayment:
+          type: boolean
+        enableCashPayment:
+          type: boolean
+        enableDelivery:
+          type: boolean
+        enablePickup:
+          type: boolean
+        enableDineIn:
+          type: boolean
+        enableScheduledOrders:
+          type: boolean
+        enableLoyaltyPoints:
+          type: boolean
+        enableArabic:
+          type: boolean
+        enableReviews:
+          type: boolean
+        enablePromos:
+          type: boolean
+
+    # ─── THEMES ──────────────────────────────────────────────────────────────
+    TenantTheme:
+      type: object
+      required: [tenantId]
+      properties:
+        tenantId:
+          type: integer
+        primaryColor:
+          type: ["string", "null"]
+        secondaryColor:
+          type: ["string", "null"]
+        accentColor:
+          type: ["string", "null"]
+        backgroundColor:
+          type: ["string", "null"]
+        fontFamily:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        bannerUrl:
+          type: ["string", "null"]
+        borderRadius:
+          type: ["string", "null"]
+        darkMode:
+          type: boolean
+
+    # ─── DASHBOARD ───────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required: [totalTenants, activeTenants, totalBranches, totalOrders, totalRevenue, ordersToday, revenueToday]
+      properties:
+        totalTenants:
+          type: integer
+        activeTenants:
+          type: integer
+        totalBranches:
+          type: integer
+        totalOrders:
+          type: integer
+        totalRevenue:
+          type: number
+        ordersToday:
+          type: integer
+        revenueToday:
+          type: number
+        pendingOrders:
+          type: integer
+
+    TenantRevenue:
+      type: object
+      required: [tenantId, tenantName, totalRevenue, orderCount]
+      properties:
+        tenantId:
+          type: integer
+        tenantName:
+          type: string
+        totalRevenue:
+          type: number
+        orderCount:
+          type: integer
+
+    BranchRevenue:
+      type: object
+      required: [branchId, branchName, tenantName, totalRevenue, orderCount]
+      properties:
+        branchId:
+          type: integer
+        branchName:
+          type: string
+        tenantName:
+          type: string
+        totalRevenue:
+          type: number
+        orderCount:
+          type: integer
+
+    # ─── APP GENERATION ──────────────────────────────────────────────────────
+    GenerateAppBody:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+
+    GeneratedApp:
+      type: object
+      required: [tenant, branches, categories, items, theme, featureFlags]
+      properties:
+        tenant:
+          $ref: "#/components/schemas/Tenant"
+        branches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Branch"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuCategory"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItem"
+        theme:
+          $ref: "#/components/schemas/TenantTheme"
+        featureFlags:
+          $ref: "#/components/schemas/FeatureFlags"
